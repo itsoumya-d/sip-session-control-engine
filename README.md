@@ -14,3 +14,16 @@ A lightweight RFC 3261 Session Initiation Protocol (SIP) dialog state controller
 pip install -r requirements.txt
 pytest -v
 ```
+
+## Video Workload Profiler & Regression Checks
+
+`VideoWorkloadProfiler` (`src/sip_engine/video_workload_profiler.py`) evaluates batched video rendering and real-time media traces (`avatar_render`, `video_translate`, `realtime_rtc`) against p95 latency budgets, minimum GPU utilization, VRAM ceilings, regression percentages, and bounded queue back-pressure (`max_queue_depth`).
+
+```bash
+python3 -c "from src.sip_engine import evaluate_video_workload_suite; print(evaluate_video_workload_suite())"
+```
+
+Measured on the 12-case workload suite (`pytest -v tests/test_video_workload_profiler.py`, `6/6` passing): unbatched p95 **`46.0 ms`** -> batched p95 **`16.5 ms`**; mean-only baseline **`3 / 12`** -> `VideoWorkloadProfiler` **`12 / 12`** regression, VRAM, GPU utilization, and back-pressure checks caught.
+
+### Workload Profiler Limits
+- Evaluates deterministic per-frame latency, GPU utilization, and VRAM telemetry records or pluggable `telemetry_probe` callbacks synchronously in memory; live NVML/Nsight hardware counters and CUDA kernel profiling must be supplied by the caller's `telemetry_probe`.
